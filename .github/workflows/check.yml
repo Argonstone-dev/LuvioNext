@@ -1,0 +1,70 @@
+name: LuvioNext Check
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - 'feat/**'
+      - 'feature/**'
+      - 'fix/**'
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+
+concurrency:
+  group: check-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Compile & Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Write local.properties
+        env:
+          LISTEN_TOGETHER_SERVER: ${{ secrets.LISTEN_TOGETHER_SERVER }}
+        run: |
+          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
+          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
+          if [ -n "$LISTEN_TOGETHER_SERVER" ]; then
+            echo "LISTEN_TOGETHER_SERVER=$LISTEN_TOGETHER_SERVER" >> local.properties
+          fi
+
+      - run: chmod +x gradlew
+
+      - name: Run native USB stream tests
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Iapp/src/main/cpp/bitperfect \
+            app/src/main/cpp/bitperfect/tests/usb_stream_test.cpp -o /tmp/usb_stream_test
+          /tmp/usb_stream_test
+
+      - name: Run unit tests
+        run: ./gradlew :shared:jvmTest :sharedUi:jvmTest :app:testDevDebugUnitTest --build-cache --max-workers=3
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-test-reports
+          path: |
+            shared/build/reports/tests/
+            sharedUi/build/reports/tests/
+            app/build/reports/tests/
+          if-no-files-found: ignore

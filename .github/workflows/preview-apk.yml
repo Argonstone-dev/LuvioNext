@@ -1,0 +1,163 @@
+name: LuvioNext Preview APK
+run-name: LuvioNext Preview APK · ${{ github.ref_name }} (#${{ github.run_number }})
+
+on:
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+
+concurrency:
+  group: luvionxt-preview-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-preview:
+    name: Build signed ARM64 Preview APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          # Save the Gradle cache from this branch too; by default only the default branch writes it.
+          cache-read-only: false
+
+      - name: Cache ARM64 native C++ build outputs
+        uses: actions/cache@v4
+        with:
+          path: app/.cxx
+          key: preview-cxx-arm64-${{ hashFiles('app/src/main/cpp/**', 'native/**', 'app/build.gradle.kts') }}
+          restore-keys: |
+            preview-cxx-arm64-
+
+      - name: Install Android NDK with retry for corrupt SDK downloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          NDK_VERSION="27.0.12077973"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          if [ -z "$SDK_ROOT" ]; then
+            echo "::error::Android SDK location is not configured"
+            exit 1
+          fi
+          if [ -x "$SDK_ROOT/ndk/$NDK_VERSION/ndk-build" ]; then
+            echo "Android NDK $NDK_VERSION already installed"
+            exit 0
+          fi
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager || true)"
+          fi
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::Android sdkmanager was not found"
+            exit 1
+          fi
+          for attempt in 1 2 3; do
+            if "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "ndk;$NDK_VERSION" &&
+               [ -x "$SDK_ROOT/ndk/$NDK_VERSION/ndk-build" ]; then
+              echo "Verified Android NDK $NDK_VERSION"
+              exit 0
+            fi
+            echo "::warning::NDK installation failed (attempt $attempt/3); cleaning partial installation"
+            rm -rf "$SDK_ROOT/ndk/$NDK_VERSION"
+            if [ "$attempt" -lt 3 ]; then sleep 10; fi
+          done
+          echo "::error::Unable to install Android NDK $NDK_VERSION after three attempts"
+          exit 1
+
+      - name: Write local.properties
+        shell: bash
+        env:
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+          LISTEN_TOGETHER_SERVER: ${{ secrets.LISTEN_TOGETHER_SERVER }}
+        run: |
+          set -euo pipefail
+          printf 'LASTFM_API_KEY=%s\nLASTFM_SECRET=%s\n' \
+            "$LASTFM_API_KEY" "$LASTFM_SECRET" > local.properties
+          if [ -n "$LISTEN_TOGETHER_SERVER" ]; then
+            printf 'LISTEN_TOGETHER_SERVER=%s\n' "$LISTEN_TOGETHER_SERVER" >> local.properties
+          fi
+
+      - name: Restore persistent Preview signing key
+        shell: bash
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DEBUG_KEYSTORE_BASE64" ]; then
+            echo "::error::Missing DEBUG_KEYSTORE_BASE64"
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 -d > "ci-debug.keystore"
+          keytool -list -keystore "ci-debug.keystore" \
+            -storepass android -alias androiddebugkey >/dev/null
+
+      - name: Assemble signed ARM64 Preview APK
+        env:
+          STATS_API_URL: ${{ vars.STATS_API_URL }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDevRelease -PbitchordArm64Only=true -Pbitchord.bundleWear=false \
+            -Pbitchord.buildNumber="${GITHUB_RUN_NUMBER}" \
+            --build-cache --parallel --max-workers=4 --stacktrace
+
+      - name: Verify Preview signature, package and version
+        id: verify-preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          TOOLS="$ANDROID_HOME/build-tools/$(ls -1 "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/dev/release/*arm64-v8a*.apk)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "::error::Expected one ARM64 Preview APK, found ${#apks[@]}"
+            exit 1
+          fi
+          "$TOOLS/apksigner" verify --verbose "${apks[0]}"
+          actual=$("$TOOLS/apksigner" verify --print-certs "${apks[0]}" |
+            sed -nE 's/^.*certificate SHA-256 digest:[[:space:]]*([[:xdigit:]:]+)[[:space:]]*$/\1/p' |
+            head -n1 | tr '[:upper:]' '[:lower:]' | tr -d ':')
+          expected=$(keytool -exportcert -keystore "ci-debug.keystore" \
+            -storepass android -alias androiddebugkey 2>/dev/null |
+            sha256sum | awk '{print $1}')
+          if [ -z "$actual" ] || [ "$actual" != "$expected" ]; then
+            echo "::error::Preview signer does not match persistent debug key"
+            exit 1
+          fi
+          info=$("$TOOLS/aapt" dump badging "${apks[0]}")
+          grep -q "package: name='com.argon.luvionxt.preview' " <<< "$info"
+          version=$(sed -nE 's/^extra\["bitchordVersionName"\] = "([^"]+)"$/\1/p' build.gradle.kts)
+          suffix=$(sed -nE 's/^extra\["bitchordBetaSuffix"\] = "([^"]*)"$/\1/p' build.gradle.kts)
+          expected_version="${version}${suffix:+-$suffix}"
+          if [ -z "$version" ] || ! grep -Fq "versionName='$expected_version'" <<< "$info"; then
+            echo "::error::Preview APK version does not match Gradle ($expected_version)"
+            exit 1
+          fi
+          build_date=$(date -u +%Y%m%d)
+          mkdir -p preview-assets
+          apk_out="preview-assets/LuvioNext-Preview-v${expected_version}-b${GITHUB_RUN_NUMBER}-${build_date}-arm64.apk"
+          cp "${apks[0]}" "$apk_out"
+          echo "apk_path=$apk_out" >> "$GITHUB_OUTPUT"
+          echo "Preview signer, package and version verified: $(basename "$apk_out")"
+
+      - name: Upload Preview APK (unzipped)
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.verify-preview.outputs.apk_path }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 14

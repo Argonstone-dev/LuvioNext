@@ -1,0 +1,58 @@
+# Gradle
+.gradle/
+.vscode/
+/build/
+/app/build/
+build/
+gradle-app.setting
+!gradle-wrapper.jar
+!gradle-wrapper.properties
+
+# Local configuration file (SDK path, etc.)
+local.properties
+
+# Kotlin
+.kotlin/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.ipr
+*.iws
+.navigation/
+captures/
+.externalNativeBuild/
+.cxx/
+*.hprof
+
+# Log/OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Release signing — never commit the key or its passwords
+keystore.properties
+*.jks
+*.keystore
+
+# Project scratch / debug artifacts
+.shots/
+.tmp_verify/
+.debug/
+
+# AI agent configuration
+AGENTS.md
+/output/
+
+# Built packages — release APKs/bundles are handed out, never committed
+*.apk
+*.aab
+
+# Claude Code: share the project setup, keep personal settings and worktrees local
+.claude/*
+!.claude/rules/
+!.claude/agents/
+!.claude/skills/
+
+# Friends-only unlock: the code generator and the plain codes stay on the owner PC
+tools/unlock-codes/

@@ -1,0 +1,158 @@
+ReChord is licensed under the GNU General Public License v3.0 (GPL-3.0).
+See LICENSE for the full license text.
+
+This NOTICE file records upstream projects, design/behavioral inspirations, and
+third-party components included or adapted in ReChord's source tree, in
+accordance with GNU GPL-3.0 sections 4, 5, and 13 and each component's license.
+
+================================================================================
+BitChord — GNU GPL-3.0 (Code Foundation)
+================================================================================
+Source:    https://github.com/kushagrasinghx/BitChord
+Copyright: Copyright (C) BitChord Project / Kushagra Singh (@kushagrasinghx)
+           and contributors (see MAINTAINERS.md)
+License:   GNU General Public License v3.0 (GPL-3.0)
+
+ReChord is a modified derivative work forked from BitChord (including the
+upstream Android TV module by Nithyanantha). ReChord's modifications are
+maintained in 2026 by @dabestakoh and contributors and are distributed under
+the same GNU GPL-3.0 license.
+
+================================================================================
+Mochy Music — GNU GPL-3.0 (Design Inspiration)
+================================================================================
+Source:    https://github.com/realidkroo/Mochy-Music
+Author:    @realidkroo
+License:   GNU General Public License v3.0 (GPL-3.0)
+
+Original creator and design inspiration for the Vinyl (black) skin and Poster
+skin concepts in Now Playing. ReChord implements its Vinyl and Poster layouts
+independently in Jetpack Compose / Compose Multiplatform while explicitly
+preserving credit to Mochy Music and keeping all features free with no paywall.
+
+================================================================================
+Auris — GNU GPL-3.0 (Behavioral Inspiration & Adapted Utilities)
+================================================================================
+Source:    https://github.com/OreoMuncher45/Auris
+Author:    @OreoMuncher45 (fork of BitChord)
+License:   GNU General Public License v3.0 (GPL-3.0)
+
+Original inspiration and adapted concepts for ReChord's Audio Fidelity UI and
+score, shared skeleton loading behavior, and cold-startup optimization
+behavior, along with adapted utilities in:
+  - app/src/main/java/com/argon/luvionxt/ui/components/AudioPipelineDialog.kt
+    (Fidelity score card; see docs/features/audio-fidelity-ui-optimization.md)
+  - app/src/main/java/com/argon/luvionxt/BitChordApplication.kt
+    (Early SharedPreferences warmup on startup)
+  - app/src/main/java/com/argon/luvionxt/ui/components/GlassMotion.kt
+    (Navigation glass capture freeze clock)
+  - sharedUi/src/jvmSharedMain/kotlin/com/argon/luvionxt/ui/components/LazyKeys.kt
+    (Occurrence keys for duplicate feed entries)
+  - shared/src/commonMain/kotlin/com/argon/luvionxt/data/model/Models.kt
+    (Display sizing)
+
+================================================================================
+Mornye — LGPL-3.0-only
+================================================================================
+Source:    https://github.com/mornyeapp/Mornye
+Copyright: Copyright (C) 2026 zarzet
+License:   GNU Lesser General Public License v3.0 only (LGPL-3.0-only)
+
+Bit-perfect USB DAC and exclusive AAudio output files adapted in:
+  - app/src/main/java/com/argon/luvionxt/playback/audio/bitperfect/**
+  - app/src/main/cpp/bitperfect/**
+Each adapted file preserves its upstream source reference and license header.
+
+================================================================================
+Echo Music — GNU GPL-3.0
+================================================================================
+Source:    https://github.com/EchoMusicApp/Echo-Music
+License:   GNU General Public License v3.0 (GPL-3.0)
+
+Floating navigation bar and Liquid Glass integration adapted in:
+  - app/src/main/java/com/argon/luvionxt/ui/components/GlassNavBar.kt
+  - app/src/main/java/com/argon/luvionxt/ui/components/LiquidGlass.kt
+  - app/src/main/java/com/argon/luvionxt/ui/components/floatingtabbar/FloatingTabBar.kt
+
+================================================================================
+Kyant0/backdrop — Apache License 2.0
+================================================================================
+Source:    https://github.com/Kyant0/backdrop
+Copyright: Copyright (C) 2025 Kyant0
+License:   Apache License 2.0
+
+Vendored Liquid Glass AGSL backdrop engine under:
+  - app/src/main/java/com/argon/luvionxt/ui/components/backdrop/**
+Upstream copyright and Apache-2.0 headers are preserved in each file.
+
+================================================================================
+compose-floating-tab-bar & GlassSelectionPill — Apache-2.0 / MIT
+================================================================================
+Sources:
+  - https://github.com/elyesmansour/compose-floating-tab-bar (Apache-2.0)
+  - GlassSelectionPill — Copyright (C) 2025 Ahmed Gamil (MIT)
+Location:
+  - app/src/main/java/com/argon/luvionxt/ui/components/floatingtabbar/**
+
+================================================================================
+AutoMix — GNU AGPL-3.0 (Combined under GPLv3 Section 13)
+================================================================================
+Source:    https://github.com/heydavidf/automix
+Copyright: Copyright (C) 2026 David Finnegan
+License:   GNU Affero General Public License v3.0 (AGPL-3.0)
+
+Combined into ReChord (GPL-3.0) pursuant to GNU GPLv3 / AGPLv3 Section 13.
+See web/app/src/playback/automix/NOTICE.md and LICENSE for details, as well as:
+  - shared/src/commonMain/kotlin/com/argon/luvionxt/playback/smart/LoopMix.kt
+  - web/app/src/playback/automix/** (includes essentia.js AGPL-3.0 and idb ISC)
+
+================================================================================
+Orchard — GNU AGPL-3.0 (Combined under GPLv3 Section 13)
+================================================================================
+Source:    https://github.com/SFG5453/Orchard
+Copyright: Copyright (C) 2026 SFG545
+License:   GNU Affero General Public License v3.0 (AGPL-3.0)
+
+Combined into ReChord (GPL-3.0) pursuant to GNU GPLv3 / AGPLv3 Section 13:
+  - shared/src/commonMain/kotlin/com/argon/luvionxt/playback/smart/TrackAnalysis.kt
+  - shared/src/commonMain/kotlin/com/argon/luvionxt/playback/smart/TransitionPlanner.kt
+
+================================================================================
+Convx — GNU GPL-3.0
+================================================================================
+Source:    https://github.com/cosmictaserdev-creator/Convx
+License:   GNU General Public License v3.0 (GPL-3.0)
+
+Module loading and QuickJS execution utilities ported in:
+  - app/src/main/java/com/argon/luvionxt/data/sources/module/ModuleManager.kt
+  - app/src/main/java/com/argon/luvionxt/data/sources/module/QuickJsExecutor.kt
+
+================================================================================
+Native Audio Libraries & Decoders
+================================================================================
+See native/third_party/README.md and app/src/main/cpp/dsd/dst/NOTICE.md:
+  - Signalsmith Stretch (v1.3.2) & Signalsmith Linear (v0.6.6) — MIT
+    https://github.com/Signalsmith-Audio/signalsmith-stretch
+    https://github.com/Signalsmith-Audio/linear
+  - Oboe (v1.11.0, fetched at build time) — Apache-2.0
+    https://github.com/google/oboe
+  - libusb (v1.0.30, fetched at build time) — LGPL-2.1-or-later
+    https://github.com/libusb/libusb
+  - DSD-Nexus / FFmpeg DST decoder — LGPL-2.1-or-later
+    https://github.com/wichers/dsd-nexus (app/src/main/cpp/dsd/dst/COPYING.LGPL-2.1)
+
+================================================================================
+Fonts, Lyrics Animation & Community Providers
+================================================================================
+  - Vazirmatn Font — SIL Open Font License 1.1
+    (sharedUi/src/commonMain/composeResources/files/OFL-Vazirmatn.txt)
+  - Lyrics animation reference: binimum/am-lyrics
+    https://github.com/binimum/am-lyrics
+  - Community lyrics providers supported by BitChord / ReChord:
+    lrc.red, BiniLyrics (binimum), BetterLyrics (better-lyrics/better-lyrics),
+    LyricsPlus (ibratabian17/YouLyPlus), SimpMusic (maxrave-dev/SimpMusic),
+    Unison (unison.boidu.dev), LRCLIB (lrclib.net), KuGou, Megalobiz, Genius.
+
+
+Luvio Next (com.argon.luvionxt) is built on ReChord (GPL-3.0, github.com/dabestakoh/ReChord), which is built on
+BitChord (github.com/kushagrasinghx/BitChord). Luvio's icons and its Monochrome source were brought over from Luvio.
